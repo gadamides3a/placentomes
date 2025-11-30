@@ -7,7 +7,7 @@ import numpy as np
 import nibabel as nib
 
 # ================= CONFIG =================
-DATASET_PATH = "C:/Users/George/Desktop/nnUNet_raw/Dataset015_Placentomes_v6/"
+DATASET_PATH = "C:/Users/George/Desktop/Placentomes_v1/"
 IMG_SIZE = 256
 TIME = 0
 limit = 2500

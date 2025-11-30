@@ -71,7 +71,6 @@ def evaluate_predictions(preds, gts):
     print(f"Mean IoU : {np.mean(iou_scores):.4f}")
     return dice_scores, iou_scores
 
-
 # GPU config
 config = tf.compat.v1.ConfigProto()
 config.gpu_options.allow_growth = True
@@ -89,7 +88,7 @@ def train_and_predict():
     print('-' * 40)
 
     imgs_train, imgs_mask_train, validation_x, validation_y = load_train_val_data(only_a=True, only_b=True, only_c=True,
-                                                                                  only_d=True)
+                                                                                  only_d=True, leaveEmpty=True)
 
     print("Train masks unique values:", np.unique(imgs_mask_train))
     print("Val masks unique values:", np.unique(validation_y))
@@ -121,8 +120,8 @@ def train_and_predict():
     plt.show()
 
     # Create the model
-    model = models.unet_2d(
-        filter_num=[8, 16, 32, 64, 128],
+    model = models.att_unet_2d(
+        filter_num=[16, 32, 64, 128, 256],
         n_labels=1,
         input_size=(img_rows, img_cols, 3),
         batch_norm=True,
@@ -148,7 +147,7 @@ def train_and_predict():
         verbose=1,
         save_best_only=True,
         save_weights_only=False,
-        mode='auto'
+        mode='max'
     )
 
     print('-' * 30)
@@ -161,22 +160,14 @@ def train_and_predict():
     imgs_train = imgs_train[indices]
     imgs_mask_train = imgs_mask_train[indices]
 
-    reduce_lr = tf.keras.callbacks.ReduceLROnPlateau(
-        monitor='val_loss',  # monitor validation loss
-        factor=0.5,  # reduce LR by half
-        patience=2,  # wait 3 epochs with no improvement
-        verbose=1,
-        min_lr=1e-6  # do not reduce below this LR
-    )
-
     model.fit(
         imgs_train, imgs_mask_train,
         batch_size=32,
-        epochs=20,
+        epochs=30,
         verbose=1,
-        shuffle=False,
+        shuffle=True,
         validation_data=(validation_x, validation_y),
-        callbacks=[tensorboard, checkpoint, reduce_lr]
+        callbacks=[tensorboard, checkpoint]
     )
 
     model.save_weights('weights.h5')
@@ -184,7 +175,7 @@ def train_and_predict():
     print('-' * 30)
     print('Loading and preprocessing test data...')
     print('-' * 30)
-    imgs_test, lbls_test, imgs_id_test = load_test_data(only_a=True, only_b=True, only_c=True, only_d=True)
+    imgs_test, lbls_test, imgs_id_test = load_test_data(only_a=True, only_b=True, only_c=True, only_d=True, leaveEmpty=False)
 
     imgs_test = np.array(imgs_test).astype('float32')
 
@@ -201,7 +192,7 @@ def train_and_predict():
     print('-' * 30)
     print('Saving predicted masks to files...')
     print('-' * 30)
-    pred_dir = 'unet_results'
+    pred_dir = 'v1_attunet_results'
     os.makedirs(pred_dir, exist_ok=True)
 
     for image, image_id in zip(imgs_mask_test, imgs_id_test):
@@ -214,6 +205,7 @@ def train_and_predict():
     # resize preds to match gt if needed
     lbls_test = np.where(np.array(lbls_test) > 0, 1.0, 0.0)
     imgs_mask_test_bin = (imgs_mask_test > 0.5).astype(np.uint8)
+    lbls_test = lbls_test.astype(np.uint8)
 
     evaluate_predictions(imgs_mask_test_bin, lbls_test)
 

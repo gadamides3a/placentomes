@@ -5,9 +5,8 @@ import cv2
 from collections import defaultdict
 
 # ================= CONFIG =================
-PRED_PNG_FOLDER = r"C:\Users\George\PycharmProjects\Placentomes\attunet_results"
-OUTPUT_LABELS_TS = r"C:\Users\George\Desktop\nnUNet_raw\Dataset015_Placentomes_v6\labelsTs"
-OUTPUT_3D_PRED = r"C:\Users\George\Desktop\nnUNet_raw\Dataset015_Placentomes_v6\3d_5fold_fullres_predictions\attunet"
+PRED_PNG_FOLDER = r"C:\Users\George\PycharmProjects\Placentomes\v1_attunet_results"
+OUTPUT_3D_PRED = r"C:\Users\George\PycharmProjects\Placentomes\v1_attunet_results\nii"
 
 # read all PNG files
 png_files = [f for f in os.listdir(PRED_PNG_FOLDER) if f.endswith(".png")]
@@ -38,12 +37,8 @@ for case, slices in cases.items():
     affine = np.eye(4)
     nii = nib.Nifti1Image(volume, affine)
 
-    # save to labelsTs
-    out_path_labels = os.path.join(OUTPUT_LABELS_TS, f"{case}.nii.gz")
-    nib.save(nii, out_path_labels)
-
     # save to 3d_5fold_fullres_predictions/unet
     out_path_pred = os.path.join(OUTPUT_3D_PRED, f"{case}.nii.gz")
     nib.save(nii, out_path_pred)
 
-    print(f"Saved case {case} to {out_path_labels} and {out_path_pred}")
+    print(f"Saved case {case} to {out_path_pred}")
